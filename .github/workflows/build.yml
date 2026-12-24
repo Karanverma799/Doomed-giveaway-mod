@@ -5,11 +5,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
-      - run: unzip -o doomed-giveaway-mod-source.zip
+      - run: if [ -f doomed-giveaway-mod-source.zip ]; then unzip -o doomed-giveaway-mod-source.zip; fi
       - uses: actions/setup-java@v5
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 25 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "8.11.1" }
-      - run: gradle build --stacktrace
+        with: { gradle-version: "9.5.1" }
+      - run: set -o pipefail; gradle build --stacktrace 2>&1 | tee build.log
+      - if: failure()
+        run: grep -E -A3 'error:|What went wrong' build.log | head -30 | sed 's/^/::error::/'
       - uses: actions/upload-artifact@v4
         with: { name: doomedgiveaway-jar, path: build/libs/*.jar }
